@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Poket Rapi</title>
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Poket Rapi">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ECE6F7">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+  :root {
+    --bg-outer: #ECE6F7;
+    --paper: #FFFBF8;
+    --panel: #F4EEFC;
+    --ink: #473F58;
+    --muted: #9A90AC;
+    --border: #E4DCF2;
+    --primary: #C3AEE8;
+    --primary-text: #3A2E56;
+    --scan: #FBD7AA;
+    --scan-text: #6B4A1E;
+    --spend: #EFA3AC;
+    --spend-text: #8B3A44;
+    --save: #A4E0C6;
+    --save-text: #2E6B52;
+    --badge-overdue-bg: #FAD8DC;
+    --badge-overdue-text: #B14E5A;
+    --badge-today-bg: #FCE8C6;
+    --badge-today-text: #97691E;
+    --badge-upcoming-bg: #DDEFE4;
+    --badge-upcoming-text: #3E7A5C;
+    --badge-paid-bg: #EAE6DF;
+    --badge-paid-text: #8B8579;
+    --nav-active: #8B72C9;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; overscroll-behavior: none; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg-outer);
+    color: var(--ink);
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .page {
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+    height: 100dvh;
+    padding: 0;
+  }
+  .shell {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: 100dvh;
+    background: var(--paper);
+    border-radius: 0;
+    box-shadow: none;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    margin: 0 auto;
+  }
+  .app-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: calc(18px + env(safe-area-inset-top)) 20px 14px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .logo-mark {
+    width: 34px; height: 34px;
+    border-radius: 9px;
+    background: var(--primary);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    color: var(--primary-text);
+  }
+  .app-name { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px; line-height: 1.1; }
+  .app-tagline { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+  .body-scroll { padding: 18px 20px 6px; overflow-y: auto; -webkit-overflow-scrolling: touch; flex: 1; min-height: 0; }
+  .body-scroll::-webkit-scrollbar { width: 6px; }
+  .body-scroll::-webkit-scrollbar-thumb { background: #D9CDEF; border-radius: 4px; }
+
+  .nav-bar { display: flex; border-top: 1px solid var(--border); background: var(--paper); flex-shrink: 0; padding-bottom: env(safe-area-inset-bottom); }
+  .nav-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 10px 4px 12px; background: transparent; border: none; color: var(--muted); cursor: pointer;
+    font-family: 'Inter', sans-serif; font-size: 11px; min-height: 44px;
+  }
+  .nav-btn.active { color: var(--nav-active); font-weight: 700; }
+  .nav-btn:active { transform: scale(0.96); }
+
+  .balance-card { background: var(--panel); border-radius: 12px; padding: 16px 18px; }
+  .balance-top-row { display: flex; justify-content: space-between; align-items: center; }
+  .edit-btn {
+    display: flex; align-items: center; gap: 5px; background: transparent; border: none;
+    color: var(--muted); font-size: 11px; cursor: pointer; padding: 0; font-family: 'JetBrains Mono', monospace;
+  }
+  .total-label { font-size: 12px; color: var(--muted); font-family: 'JetBrains Mono', monospace; letter-spacing: 0.05em; }
+  .total-amount { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 38px; line-height: 1.15; margin-top: 2px; color: var(--primary-text); }
+  .total-amount.negative { color: var(--spend-text); }
+  .balance-sub-row { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-top: 8px; flex-wrap: wrap; gap: 4px; }
+  .projection-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
+  .projection-row span:first-child { display: flex; align-items: center; gap: 5px; }
+  .projection-amt { font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--primary-text); }
+  .projection-amt.negative { color: var(--spend-text); }
+
+  .commitment-block { margin-bottom: 8px; }
+  .commitment-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .mini-add-btn { display: flex; align-items: center; gap: 4px; background: transparent; border: 1px solid var(--border); color: var(--primary-text); border-radius: 20px; padding: 5px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+  .commitment-empty { font-size: 12px; color: var(--muted); background: var(--panel); border-radius: 8px; padding: 10px 12px; }
+  .commitment-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 2px; border-bottom: 1px dotted var(--border); }
+  .commitment-name { font-size: 13px; font-weight: 500; }
+  .commitment-right { display: flex; align-items: center; gap: 8px; }
+  .commitment-amt { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; color: var(--spend-text); }
+  .commitment-total-row { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; padding: 8px 2px 2px; color: var(--ink); }
+  .commitment-total-amt { font-family: 'JetBrains Mono', monospace; }
+
+  .action-row { display: flex; gap: 8px; margin: 14px 0; }
+  .btn { border: none; border-radius: 8px; padding: 11px 8px; min-height: 44px; font-size: 13px; font-weight: 600; font-family: 'Inter', sans-serif; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { flex: 1; background: var(--primary); color: var(--primary-text); }
+  .btn-scan { flex: 1; background: var(--scan); color: var(--scan-text); }
+  .btn:disabled { opacity: 0.6; cursor: default; }
+
+  .reminder-block { margin-bottom: 8px; }
+  .section-heading { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+  .reminder-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 10px; background: var(--panel); border-radius: 8px; margin-bottom: 6px; cursor: pointer; }
+  .reminder-left { display: flex; align-items: center; gap: 8px; }
+  .reminder-name { font-size: 13px; font-weight: 600; }
+  .reminder-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .reminder-amt { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; }
+
+  .perforation { height: 0; border-top: 1.5px dashed #DCCFF0; margin: 0 -20px; }
+
+  .empty-state { text-align: center; padding: 36px 12px; }
+  .empty-title { font-family: 'Space Grotesk', sans-serif; font-size: 15px; margin-bottom: 4px; }
+  .empty-sub { font-size: 13px; color: var(--muted); }
+
+  .day-header { display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; }
+  .day-total { color: var(--save-text); font-weight: 700; }
+
+  .line-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px dotted var(--border); }
+  .line-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .cat-icon { width: 26px; height: 26px; border-radius: 6px; background: var(--panel); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--primary-text); }
+  .merchant-text { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+  .sub-text { font-size: 11.5px; color: var(--muted); }
+  .line-right { display: flex; align-items: center; gap: 6px; }
+  .amount-text { font-family: 'JetBrains Mono', monospace; font-size: 13.5px; font-weight: 700; }
+  .del-btn { opacity: 1; background: transparent; border: none; color: var(--spend-text); cursor: pointer; padding: 4px; display: flex; }
+  .del-btn-static { background: transparent; border: 1px solid var(--border); border-radius: 6px; color: var(--spend-text); cursor: pointer; padding: 6px; display: flex; }
+  .icon-btn-static { background: transparent; border: 1px solid var(--border); border-radius: 6px; color: var(--ink); cursor: pointer; padding: 5px; display: flex; }
+  .icon-btn-static.danger { color: var(--spend-text); }
+
+  .summary-block { padding: 4px 0 14px; }
+  .cat-row { margin-top: 8px; }
+  .cat-row-top { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 3px; }
+  .cat-row-amt { font-family: 'JetBrains Mono', monospace; color: var(--save-text); }
+  .bar-track { height: 4px; background: var(--panel); border-radius: 2px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--save); border-radius: 2px; }
+
+  .page-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .page-title { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px; }
+  .small-add-btn { display: flex; align-items: center; gap: 5px; background: var(--primary); color: var(--primary-text); border: none; border-radius: 20px; padding: 8px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+
+  .bill-card { background: var(--panel); border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; }
+  .bill-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .bill-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+  .status-badge { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 20px; }
+  .paid-btn { display: flex; align-items: center; gap: 4px; background: var(--save); color: var(--save-text); border: none; border-radius: 6px; padding: 6px 9px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(70, 55, 95, 0.35); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+  .modal { background: var(--paper); border-radius: 12px; width: 100%; max-width: 400px; max-height: 88vh; overflow-y: auto; padding: 20px; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .modal-title { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px; }
+  .close-btn { background: transparent; border: none; color: var(--muted); cursor: pointer; padding: 4px; display: flex; }
+  .error-banner { background: var(--badge-overdue-bg); color: var(--badge-overdue-text); font-size: 12.5px; padding: 8px 10px; border-radius: 6px; margin-bottom: 12px; }
+  .receipt-preview-img { width: 100%; max-height: 160px; object-fit: cover; border-radius: 8px; margin-bottom: 14px; }
+  .form-body { display: flex; flex-direction: column; gap: 4px; }
+  .field-label { font-size: 11.5px; font-weight: 600; color: var(--muted); margin-top: 10px; margin-bottom: 4px; letter-spacing: 0.02em; text-transform: uppercase; }
+  .field-input { border: 1px solid var(--border); border-radius: 8px; padding: 12px 11px; font-size: 16px; font-family: 'Inter', sans-serif; background: #FFFFFF; color: var(--ink); outline: none; width: 100%; }
+  .field-input:focus { border-color: var(--primary); }
+  .cat-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cat-chip { display: flex; align-items: center; gap: 5px; border: 1px solid var(--border); background: #FFFFFF; border-radius: 20px; padding: 6px 11px; font-size: 12.5px; cursor: pointer; color: var(--ink); }
+  .cat-chip.active { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
+  .form-actions { display: flex; gap: 8px; margin-top: 18px; position: sticky; bottom: -20px; background: var(--paper); padding: 10px 0 20px; margin-bottom: -20px; }
+  .cancel-btn { flex: 1; background: transparent; border: 1px solid var(--border); border-radius: 8px; padding: 11px 8px; font-size: 13.5px; font-weight: 600; color: var(--ink); cursor: pointer; }
+  .save-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--save); border: none; border-radius: 8px; padding: 11px 8px; font-size: 13.5px; font-weight: 600; color: var(--save-text); cursor: pointer; }
+
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .spin { animation: spin 1s linear infinite; }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <div class="shell">
+    <div class="app-header">
+      <div class="logo-mark" id="icon-wallet"></div>
+      <div>
+        <div class="app-name">Poket Rapi</div>
+        <div class="app-tagline">kira baki, bayar bil tepat masa</div>
+      </div>
+    </div>
+
+    <div class="body-scroll" id="bodyRoot"></div>
+
+    <input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none">
+
+    <div class="nav-bar">
+      <button class="nav-btn" id="nav-home" onclick="setPage('home')"></button>
+      <button class="nav-btn" id="nav-bills" onclick="setPage('bills')"></button>
+      <button class="nav-btn" id="nav-receipts" onclick="setPage('receipts')"></button>
+    </div>
+  </div>
+</div>
+
+<div id="modalRoot"></div>
+
+<script>
+  // ---------- icon paths (24x24, stroke-based) ----------
+  const ICON_PATHS = {
+    wallet: '<path d="M3 7a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v1h-4a3 3 0 0 0 0 6h4v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/><circle cx="16" cy="12" r="1" fill="currentColor" stroke="none"/>',
+    home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+    calendarClock: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><circle cx="16" cy="16" r="3.2"/><path d="M16 14.6V16.2l1 1"/>',
+    receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4V8z"/><circle cx="12" cy="13" r="3.4"/>',
+    pencil: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>',
+    trash: '<path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14"/>',
+    check: '<path d="M5 12l5 5L19 7"/>',
+    x: '<path d="M18 6L6 18M6 6l12 12"/>',
+    alertTriangle: '<path d="M12 3l9 17H3L12 3z"/><path d="M12 9v5"/><circle cx="12" cy="17" r="0.6" fill="currentColor" stroke="none"/>',
+    checkCircle: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+    utensils: '<path d="M6 3v6a2 2 0 0 0 4 0V3M8 9v11M17 3c-1.6 0-3 1.8-3 4.5S15.4 12 17 12M17 3v18"/>',
+    car: '<path d="M5 17h14M5 17a2 2 0 1 1 4 0M15 17a2 2 0 1 1 4 0M3 13l2-5h14l2 5v4H3v-4z"/>',
+    shoppingBag: '<path d="M6 8h12l1 12H5L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+    zap: '<path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/>',
+    film: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4"/>',
+    heartPulse: '<path d="M20 8.5A5.5 5.5 0 0 0 12 4a5.5 5.5 0 0 0-8 4.5c0 5 8 11 8 11s8-6 8-11z"/><path d="M8 10h2l1-2 2 4 1-2h2"/>',
+    moreHorizontal: '<circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
+    loader: '<circle cx="12" cy="12" r="9" stroke-dasharray="34 20" stroke-linecap="round"/>',
+  };
+
+  function icon(name, size, extraClass) {
+    size = size || 16;
+    extraClass = extraClass || '';
+    return '<svg class="' + extraClass + '" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICON_PATHS[name] + '</svg>';
+  }
+
+  const CATEGORIES = [
+    { key: 'Makanan', icon: 'utensils' },
+    { key: 'Pengangkutan', icon: 'car' },
+    { key: 'Beli-belah', icon: 'shoppingBag' },
+    { key: 'Bil', icon: 'zap' },
+    { key: 'Hiburan', icon: 'film' },
+    { key: 'Kesihatan', icon: 'heartPulse' },
+    { key: 'Lain-lain', icon: 'moreHorizontal' },
+  ];
+
+  function iconForCat(cat) {
+    const found = CATEGORIES.find(c => c.key === cat);
+    return found ? found.icon : 'moreHorizontal';
+  }
+
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function todayStr() { return new Date().toISOString().slice(0, 10); }
+
+  function formatRM(n) {
+    const num = Number(n) || 0;
+    return 'RM ' + num.toLocaleString('ms-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function formatDateLabel(dateStr) {
+    const d = new Date(dateStr + 'T00:00:00');
+    const today = todayStr();
+    const yestDate = new Date();
+    yestDate.setDate(yestDate.getDate() - 1);
+    const yest = yestDate.toISOString().slice(0, 10);
+    if (dateStr === today) return 'Hari ini';
+    if (dateStr === yest) return 'Semalam';
+    return d.toLocaleDateString('ms-MY', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+
+  function formatShortDate(dateStr) {
+    const d = new Date(dateStr + 'T00:00:00');
+    return d.toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  function daysBetween(fromStr, toStr) {
+    const a = new Date(fromStr + 'T00:00:00');
+    const b = new Date(toStr + 'T00:00:00');
+    return Math.round((b - a) / 86400000);
+  }
+
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(',')[1]);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // ---------- storage shim ----------
+  // window.storage only exists inside the Claude.ai artifact preview.
+  // When this file is hosted and opened on its own (e.g. added to an
+  // iPhone home screen), fall back to localStorage so data still saves.
+  const hasArtifactStorage = typeof window.storage !== 'undefined' && window.storage && typeof window.storage.get === 'function';
+
+  async function storageGet(key) {
+    if (hasArtifactStorage) {
+      try { return await window.storage.get(key, false); } catch (e) { return null; }
+    }
+    try {
+      const raw = localStorage.getItem('poketrapi_' + key);
+      return raw === null ? null : { key: key, value: raw };
+    } catch (e) { return null; }
+  }
+
+  async function storageSet(key, value) {
+    if (hasArtifactStorage) {
+      try { return await window.storage.set(key, value, false); } catch (e) { return null; }
+    }
+    try {
+      localStorage.setItem('poketrapi_' + key, value);
+      return { key: key, value: value };
+    } catch (e) { return null; }
+  }
+
+  // ---------- state ----------
+  let state = {
+    page: 'home',
+    loaded: false,
+    startingBalance: 0,
+    expenses: [],
+    bills: [],
+    commitments: [],
+    scanning: false,
+  };
+  let expenseFormState = null;
+  let editingExpenseId = null;
+  let editingBillId = null;
+  let scanError = '';
+  let receiptPreview = null;
+  let confirmSave = false;
+
+  async function loadData() {
+    try {
+      const [e, b, s, c] = await Promise.allSettled([
+        storageGet('expenses'),
+        storageGet('bills'),
+        storageGet('settings'),
+        storageGet('commitments'),
+      ]);
+      if (e.status === 'fulfilled' && e.value) state.expenses = JSON.parse(e.value.value);
+      if (b.status === 'fulfilled' && b.value) state.bills = JSON.parse(b.value.value);
+      if (s.status === 'fulfilled' && s.value) state.startingBalance = JSON.parse(s.value.value).startingBalance || 0;
+      if (c.status === 'fulfilled' && c.value) state.commitments = JSON.parse(c.value.value);
+    } catch (err) { /* no data yet */ }
+    state.loaded = true;
+    render();
+  }
+
+  async function persistExpenses() {
+    try { await storageSet('expenses', JSON.stringify(state.expenses)); }
+    catch (e) { console.error('Gagal simpan perbelanjaan', e); }
+  }
+  async function persistBills() {
+    try { await storageSet('bills', JSON.stringify(state.bills)); }
+    catch (e) { console.error('Gagal simpan bil', e); }
+  }
+  async function persistCommitments() {
+    try { await storageSet('commitments', JSON.stringify(state.commitments)); }
+    catch (e) { console.error('Gagal simpan komitmen', e); }
+  }
+  async function persistSettings() {
+    try { await storageSet('settings', JSON.stringify({ startingBalance: state.startingBalance })); }
+    catch (e) { console.error('Gagal simpan tetapan', e); }
+  }
+
+  function setPage(p) { state.page = p; render(); }
+
+  // ---------- render root ----------
+  function render() {
+    document.getElementById('icon-wallet').innerHTML = icon('wallet', 18);
+    document.getElementById('nav-home').innerHTML = icon('home', 18) + '<span>Utama</span>';
+    document.getElementById('nav-bills').innerHTML = icon('calendarClock', 18) + '<span>Bil</span>';
+    document.getElementById('nav-receipts').innerHTML = icon('receipt', 18) + '<span>Resit</span>';
+    ['home', 'bills', 'receipts'].forEach(p => {
+      document.getElementById('nav-' + p).classList.toggle('active', state.page === p);
+    });
+
+    const root = document.getElementById('bodyRoot');
+    if (state.page === 'home') root.innerHTML = renderHome();
+    else if (state.page === 'bills') root.innerHTML = renderBills();
+    else root.innerHTML = renderReceipts();
+  }
+
+  function computeBillsWithStatus() {
+    const today = todayStr();
+    const withStatus = state.bills.map(b => {
+      let status = 'upcoming', overdueDays = 0;
+      if (b.paid) status = 'paid';
+      else if (b.dueDate < today) { status = 'overdue'; overdueDays = daysBetween(b.dueDate, today); }
+      else if (b.dueDate === today) status = 'today';
+      return Object.assign({}, b, { status, overdueDays });
+    });
+    const order = { overdue: 0, today: 1, upcoming: 2, paid: 3 };
+    withStatus.sort((a, b) => order[a.status] !== order[b.status] ? order[a.status] - order[b.status] : (a.dueDate < b.dueDate ? -1 : 1));
+    return withStatus;
+  }
+
+  // ---------- HOME ----------
+  function renderHome() {
+    const totalExpenses = state.expenses.reduce((s, x) => s + x.amount, 0);
+    const totalCommitments = state.commitments.reduce((s, c) => s + c.amount, 0);
+    const currentBalance = state.startingBalance - totalExpenses - totalCommitments;
+    const nextMonthBalance = currentBalance - totalCommitments;
+    const today = todayStr();
+    const monthPrefix = today.slice(0, 7);
+    const monthExpenses = state.expenses.filter(x => x.date.startsWith(monthPrefix));
+    const monthTotal = monthExpenses.reduce((s, x) => s + x.amount, 0);
+    const todayTotal = state.expenses.filter(x => x.date === today).reduce((s, x) => s + x.amount, 0);
+    const reminders = computeBillsWithStatus().filter(b => b.status !== 'paid').slice(0, 2);
+    const recent = state.expenses.slice(0, 5);
+
+    let html = '';
+    html += '<div class="balance-card">';
+    html += '  <div class="balance-top-row">';
+    html += '    <span class="total-label">BAKI</span>';
+    html += '    <button class="edit-btn" onclick="openBalanceEdit()">' + icon('pencil', 11) + 'Baki permulaan: ' + formatRM(state.startingBalance) + '</button>';
+    html += '  </div>';
+    html += '  <div class="total-amount' + (currentBalance < 0 ? ' negative' : '') + '">' + formatRM(currentBalance) + '</div>';
+    html += '  <div class="balance-sub-row"><span>Belanja hari ini: <b>' + formatRM(todayTotal) + '</b></span><span>Belanja bulan ini: <b>' + formatRM(monthTotal) + '</b></span></div>';
+    if (totalCommitments > 0) {
+      html += '  <div class="projection-row"><span>' + icon('calendarClock', 13) + 'Unjuran baki bulan depan</span><span class="projection-amt' + (nextMonthBalance < 0 ? ' negative' : '') + '">' + formatRM(nextMonthBalance) + '</span></div>';
+    }
+    html += '</div>';
+
+    html += '<div class="action-row">';
+    html += '  <button class="btn btn-primary" onclick="openManualForm()">' + icon('plus', 17) + 'Tambah perbelanjaan</button>';
+    html += '  <button class="btn btn-scan" onclick="triggerScan()" ' + (state.scanning ? 'disabled' : '') + '>' + (state.scanning ? icon('loader', 17, 'spin') : icon('camera', 17)) + (state.scanning ? 'Membaca resit...' : 'Imbas resit') + '</button>';
+    html += '</div>';
+
+    html += '<div class="commitment-block">';
+    html += '  <div class="commitment-head"><div class="section-heading">Komitmen bulanan</div><button class="mini-add-btn" onclick="openCommitmentForm()">' + icon('plus', 12) + 'Tambah</button></div>';
+    if (state.commitments.length === 0) {
+      html += '  <div class="commitment-empty">Tiada komitmen direkod. Komitmen (cth: sewa, ansuran) terus ditolak dari Baki.</div>';
+    } else {
+      state.commitments.forEach(c => {
+        html += '<div class="commitment-row"><span class="commitment-name">' + escapeHtml(c.name) + '</span><div class="commitment-right"><span class="commitment-amt">' + formatRM(c.amount) + '</span><button class="del-btn-static" onclick="deleteCommitment(\'' + c.id + '\')" aria-label="Padam komitmen">' + icon('trash', 12) + '</button></div></div>';
+      });
+      html += '<div class="commitment-total-row"><span>Jumlah komitmen</span><span class="commitment-total-amt">' + formatRM(totalCommitments) + '</span></div>';
+    }
+    html += '</div>';
+
+    if (reminders.length > 0) {
+      html += '<div class="reminder-block"><div class="section-heading">Peringatan bil</div>';
+      reminders.forEach(b => {
+        const subText = b.status === 'overdue' ? 'Tertunggak ' + b.overdueDays + ' hari' : (b.status === 'today' ? 'Perlu bayar hari ini' : 'Bayar sebelum ' + formatShortDate(b.dueDate));
+        html += '<div class="reminder-row" onclick="setPage(\'bills\')">';
+        html += '  <div class="reminder-left">' + icon(b.status === 'overdue' ? 'alertTriangle' : 'calendarClock', 15) + '<div><div class="reminder-name">' + escapeHtml(b.name) + '</div><div class="reminder-sub">' + subText + '</div></div></div>';
+        html += '  <span class="reminder-amt">' + formatRM(b.amount) + '</span>';
+        html += '</div>';
+      });
+      html += '</div>';
+    }
+
+    html += '<div class="perforation"></div>';
+    html += '<div style="padding:14px 0 4px;"><div class="day-header"><span>Transaksi terkini</span></div>';
+    if (!state.loaded) {
+      html += '<div class="empty-state">Memuatkan...</div>';
+    } else if (recent.length === 0) {
+      html += '<div class="empty-state"><div class="empty-title">Belum ada rekod</div><div class="empty-sub">Tambah perbelanjaan pertama anda di atas.</div></div>';
+    } else {
+      recent.forEach(x => {
+        html += '<div class="line-item"><div class="line-left"><div class="cat-icon">' + icon(iconForCat(x.category), 14) + '</div><div><div class="merchant-text">' + escapeHtml(x.merchant || x.category) + '</div><div class="sub-text">' + formatDateLabel(x.date) + '</div></div></div><div class="line-right"><span class="amount-text">' + formatRM(x.amount) + '</span><button class="icon-btn-static" onclick="editExpense(\'' + x.id + '\')" aria-label="Ubah" title="Ubah">' + icon('pencil', 12) + '</button><button class="icon-btn-static danger" onclick="deleteExpense(\'' + x.id + '\')" aria-label="Padam" title="Padam">' + icon('trash', 12) + '</button></div></div>';
+      });
+    }
+    html += '</div>';
+    return html;
+  }
+
+  // ---------- BILLS ----------
+  const STATUS_META = {
+    overdue: { label: 'Tertunggak', bgVar: 'var(--badge-overdue-bg)', textVar: 'var(--badge-overdue-text)' },
+    today: { label: 'Bayar hari ini', bgVar: 'var(--badge-today-bg)', textVar: 'var(--badge-today-text)' },
+    upcoming: { label: 'Akan datang', bgVar: 'var(--badge-upcoming-bg)', textVar: 'var(--badge-upcoming-text)' },
+    paid: { label: 'Sudah bayar', bgVar: 'var(--badge-paid-bg)', textVar: 'var(--badge-paid-text)' },
+  };
+
+  function renderBills() {
+    const bills = computeBillsWithStatus();
+    let html = '<div class="page-header-row"><span class="page-title">Bil</span><button class="small-add-btn" onclick="openBillForm()">' + icon('plus', 14) + 'Tambah bil</button></div>';
+    if (bills.length === 0) {
+      html += '<div class="empty-state"><div class="empty-title">Tiada bil direkod</div><div class="empty-sub">Tambah bil untuk jejak tarikh perlu dibayar.</div></div>';
+      return html;
+    }
+    bills.forEach(b => {
+      const meta = STATUS_META[b.status];
+      const badgeText = b.status === 'overdue' ? meta.label + ' ' + b.overdueDays + ' hari' : meta.label;
+      html += '<div class="bill-card">';
+      html += '  <div class="bill-top"><div><div class="merchant-text">' + escapeHtml(b.name) + '</div><div class="sub-text">Tarikh perlu dibayar: ' + formatShortDate(b.dueDate) + '</div></div><span class="amount-text">' + formatRM(b.amount) + '</span></div>';
+      html += '  <div class="bill-bottom"><span class="status-badge" style="background:' + meta.bgVar + ';color:' + meta.textVar + ';">' + badgeText + '</span><div style="display:flex;gap:8px;">';
+      if (!b.paid) html += '<button class="paid-btn" onclick="markBillPaid(\'' + b.id + '\')">' + icon('checkCircle', 13) + 'Tandakan dibayar</button>';
+      html += '<button class="del-btn-static" onclick="editBill(\'' + b.id + '\')" aria-label="Ubah bil" title="Ubah bil">' + icon('pencil', 13) + '</button>';
+      html += '<button class="del-btn-static" onclick="deleteBill(\'' + b.id + '\')" aria-label="Padam bil" title="Padam bil">' + icon('trash', 13) + '</button>';
+      html += '  </div></div>';
+      html += '</div>';
+    });
+    return html;
+  }
+
+  // ---------- RECEIPTS ----------
+  function renderReceipts() {
+    const today = todayStr();
+    const monthPrefix = today.slice(0, 7);
+    const grouped = {};
+    state.expenses.forEach(x => { (grouped[x.date] = grouped[x.date] || []).push(x); });
+    const dateKeys = Object.keys(grouped).sort((a, b) => a < b ? 1 : -1);
+    const monthExpenses = state.expenses.filter(x => x.date.startsWith(monthPrefix));
+    const catTotals = {};
+    monthExpenses.forEach(x => { catTotals[x.category] = (catTotals[x.category] || 0) + x.amount; });
+    const monthTotal = monthExpenses.reduce((s, x) => s + x.amount, 0);
+    const topCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+
+    let html = '<div class="page-header-row"><span class="page-title">Resit &amp; sejarah</span><button class="small-add-btn" onclick="triggerScan()" ' + (state.scanning ? 'disabled' : '') + '>' + (state.scanning ? icon('loader', 14, 'spin') : icon('camera', 14)) + (state.scanning ? 'Membaca...' : 'Imbas resit') + '</button></div>';
+
+    if (topCats.length > 0) {
+      html += '<div class="summary-block"><div class="day-header"><span>Ikut kategori (bulan ini)</span><span class="day-total">' + formatRM(monthTotal) + '</span></div>';
+      topCats.forEach(([cat, amt]) => {
+        const pct = monthTotal > 0 ? Math.round((amt / monthTotal) * 100) : 0;
+        html += '<div class="cat-row"><div class="cat-row-top"><span>' + cat + '</span><span class="cat-row-amt">' + formatRM(amt) + '</span></div><div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div></div>';
+      });
+      html += '</div>';
+    }
+
+    html += '<div class="perforation"></div>';
+
+    if (!state.loaded) {
+      html += '<div class="empty-state">Memuatkan...</div>';
+    } else if (dateKeys.length === 0) {
+      html += '<div class="empty-state"><div class="empty-title">Belum ada resit</div><div class="empty-sub">Imbas resit pertama anda di atas.</div></div>';
+    } else {
+      html += '<div style="padding:14px 0 4px;">';
+      dateKeys.forEach(dateKey => {
+        const items = grouped[dateKey];
+        const dayTotal = items.reduce((s, x) => s + x.amount, 0);
+        html += '<div style="margin-bottom:18px;"><div class="day-header"><span>' + formatDateLabel(dateKey) + '</span><span class="day-total">' + formatRM(dayTotal) + '</span></div>';
+        items.forEach(x => {
+          html += '<div class="line-item"><div class="line-left"><div class="cat-icon">' + icon(iconForCat(x.category), 14) + '</div><div><div class="merchant-text">' + escapeHtml(x.merchant || x.category) + '</div><div class="sub-text">' + x.category + (x.note ? ' &middot; ' + escapeHtml(x.note) : '') + '</div></div></div><div class="line-right"><span class="amount-text">' + formatRM(x.amount) + '</span><button class="del-btn" onclick="editExpense(\'' + x.id + '\')" aria-label="Ubah" title="Ubah">' + icon('pencil', 13) + '</button><button class="del-btn" onclick="deleteExpense(\'' + x.id + '\')" aria-label="Padam" title="Padam">' + icon('trash', 13) + '</button></div></div>';
+        });
+        html += '</div>';
+      });
+      html += '</div>';
+    }
+    return html;
+  }
+
+  // ---------- EXPENSE MODAL ----------
+  function openManualForm() {
+    expenseFormState = { amount: '', category: 'Makanan', merchant: '', note: '', date: todayStr() };
+    editingExpenseId = null;
+    receiptPreview = null; scanError = ''; confirmSave = false;
+    renderExpenseModal();
+  }
+
+  function editExpense(id) {
+    const x = state.expenses.find(e => e.id === id);
+    if (!x) return;
+    expenseFormState = { amount: String(x.amount), category: x.category, merchant: x.merchant || '', note: x.note || '', date: x.date };
+    editingExpenseId = id;
+    receiptPreview = null; scanError = ''; confirmSave = false;
+    renderExpenseModal();
+  }
+
+  function syncExpenseFormFromDom() {
+    const amt = document.getElementById('ef-amount');
+    const mer = document.getElementById('ef-merchant');
+    const note = document.getElementById('ef-note');
+    const date = document.getElementById('ef-date');
+    if (amt) expenseFormState.amount = amt.value;
+    if (mer) expenseFormState.merchant = mer.value;
+    if (note) expenseFormState.note = note.value;
+    if (date) expenseFormState.date = date.value;
+  }
+
+  function setExpenseCategory(cat) {
+    syncExpenseFormFromDom();
+    expenseFormState.category = cat;
+    renderExpenseModal();
+  }
+
+  function renderExpenseModal() {
+    const f = expenseFormState;
+    let html = '<div class="modal-overlay" onclick="closeModal(event)"><div class="modal" onclick="event.stopPropagation()">';
+    html += '<div class="modal-header"><span class="modal-title">' + (confirmSave ? 'Sahkan butiran resit' : (editingExpenseId ? 'Ubah perbelanjaan' : 'Tambah perbelanjaan')) + '</span><button class="close-btn" onclick="closeModal()">' + icon('x', 18) + '</button></div>';
+    if (scanError) html += '<div class="error-banner">' + escapeHtml(scanError) + '</div>';
+    if (receiptPreview) html += '<img class="receipt-preview-img" src="' + receiptPreview + '" alt="Pratonton resit">';
+    html += '<div class="form-body">';
+    html += '<label class="field-label">Jumlah (RM)</label><input class="field-input" id="ef-amount" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" value="' + escapeHtml(f.amount) + '">';
+    html += '<label class="field-label">Kategori</label><div class="cat-grid">';
+    CATEGORIES.forEach(c => {
+      html += '<button type="button" class="cat-chip' + (f.category === c.key ? ' active' : '') + '" onclick="setExpenseCategory(\'' + c.key + '\')">' + icon(c.icon, 14) + c.key + '</button>';
+    });
+    html += '</div>';
+    html += '<label class="field-label">Kedai / merchant</label><input class="field-input" id="ef-merchant" type="text" placeholder="Cth: Mydin, Grab, TNB" value="' + escapeHtml(f.merchant) + '">';
+    html += '<label class="field-label">Catatan (pilihan)</label><input class="field-input" id="ef-note" type="text" placeholder="Catatan ringkas" value="' + escapeHtml(f.note) + '">';
+    html += '<label class="field-label">Tarikh</label><input class="field-input" id="ef-date" type="date" value="' + f.date + '">';
+    html += '<div class="form-actions"><button type="button" class="cancel-btn" onclick="closeModal()">Batal</button><button type="button" class="save-btn" onclick="saveExpenseForm()">' + icon('check', 16) + (editingExpenseId ? 'Kemas kini' : 'Simpan') + '</button></div>';
+    html += '</div></div></div>';
+    document.getElementById('modalRoot').innerHTML = html;
+  }
+
+  function saveExpenseForm() {
+    syncExpenseFormFromDom();
+    const amt = parseFloat(expenseFormState.amount);
+    if (!amt || amt <= 0) { alert('Sila masukkan jumlah yang sah.'); return; }
+    if (editingExpenseId) {
+      const idx = state.expenses.findIndex(e => e.id === editingExpenseId);
+      if (idx !== -1) {
+        state.expenses[idx] = Object.assign({}, state.expenses[idx], {
+          amount: amt,
+          category: expenseFormState.category,
+          merchant: expenseFormState.merchant.trim(),
+          note: expenseFormState.note.trim(),
+          date: expenseFormState.date || todayStr(),
+        });
+      }
+    } else {
+      const entry = { id: uid(), amount: amt, category: expenseFormState.category, merchant: expenseFormState.merchant.trim(), note: expenseFormState.note.trim(), date: expenseFormState.date || todayStr(), createdAt: Date.now() };
+      state.expenses.unshift(entry);
+    }
+    editingExpenseId = null;
+    persistExpenses();
+    closeModal();
+    render();
+  }
+
+  function triggerScan() { document.getElementById('fileInput').click(); }
+
+  document.getElementById('fileInput').addEventListener('change', async function (e) {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    state.scanning = true; render();
+    scanError = '';
+    try {
+      const base64 = await fileToBase64(file);
+      receiptPreview = 'data:' + file.type + ';base64,' + base64;
+      const catList = CATEGORIES.map(c => c.key).join(', ');
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-6',
+          max_tokens: 1000,
+          messages: [{
+            role: 'user',
+            content: [
+              { type: 'image', source: { type: 'base64', media_type: file.type, data: base64 } },
+              { type: 'text', text: 'Baca resit dalam gambar ini. Ekstrak: nama kedai/merchant, tarikh (format YYYY-MM-DD, kalau tak nampak guna ' + todayStr() + '), jumlah TOTAL sebagai nombor sahaja (tiada simbol mata wang), dan pilih SATU kategori paling sesuai dari senarai ini sahaja: ' + catList + '. Jawab HANYA dengan JSON sah, tiada markdown, tiada penjelasan: {"merchant": "", "date": "", "total": 0, "category": ""}' }
+            ]
+          }]
+        })
+      });
+      const data = await response.json();
+      const textBlock = (data.content || []).find(b => b.type === 'text');
+      const raw = textBlock ? textBlock.text : '';
+      const cleaned = raw.replace(/```json|```/g, '').trim();
+      const parsed = JSON.parse(cleaned);
+      const cat = CATEGORIES.some(c => c.key === parsed.category) ? parsed.category : 'Lain-lain';
+      expenseFormState = { amount: parsed.total ? String(parsed.total) : '', category: cat, merchant: parsed.merchant || '', note: '', date: parsed.date || todayStr() };
+      confirmSave = true;
+      state.scanning = false;
+      render();
+      renderExpenseModal();
+    } catch (err) {
+      scanError = 'Tak dapat baca resit ini. Sila isi butiran secara manual.';
+      expenseFormState = { amount: '', category: 'Makanan', merchant: '', note: '', date: todayStr() };
+      confirmSave = true;
+      state.scanning = false;
+      render();
+      renderExpenseModal();
+    }
+  });
+
+  // ---------- BILL MODAL ----------
+  function openBillForm() {
+    editingBillId = null;
+    renderBillModal({ name: '', amount: '', dueDate: todayStr() });
+  }
+
+  function editBill(id) {
+    const b = state.bills.find(x => x.id === id);
+    if (!b) return;
+    editingBillId = id;
+    renderBillModal({ name: b.name, amount: String(b.amount), dueDate: b.dueDate });
+  }
+
+  function renderBillModal(f) {
+    let html = '<div class="modal-overlay" onclick="closeModal(event)"><div class="modal" onclick="event.stopPropagation()">';
+    html += '<div class="modal-header"><span class="modal-title">' + (editingBillId ? 'Ubah bil' : 'Tambah bil') + '</span><button class="close-btn" onclick="closeModal()">' + icon('x', 18) + '</button></div>';
+    html += '<div class="form-body">';
+    html += '<label class="field-label">Nama bil</label><input class="field-input" id="bf-name" type="text" placeholder="Cth: Bil elektrik TNB" value="' + escapeHtml(f.name) + '">';
+    html += '<label class="field-label">Jumlah (RM)</label><input class="field-input" id="bf-amount" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" value="' + escapeHtml(f.amount) + '">';
+    html += '<label class="field-label">Tarikh bil perlu dibayar</label><input class="field-input" id="bf-date" type="date" value="' + f.dueDate + '">';
+    html += '<div class="form-actions"><button type="button" class="cancel-btn" onclick="closeModal()">Batal</button><button type="button" class="save-btn" onclick="saveBillForm()">' + icon('check', 16) + (editingBillId ? 'Kemas kini bil' : 'Simpan bil') + '</button></div>';
+    html += '</div></div></div>';
+    document.getElementById('modalRoot').innerHTML = html;
+    setTimeout(() => { const n = document.getElementById('bf-name'); if (n) n.focus(); }, 0);
+  }
+
+  function saveBillForm() {
+    const name = document.getElementById('bf-name').value.trim();
+    const amt = parseFloat(document.getElementById('bf-amount').value);
+    const dueDate = document.getElementById('bf-date').value;
+    if (!name || !amt || amt <= 0 || !dueDate) { alert('Sila lengkapkan nama, jumlah, dan tarikh bil.'); return; }
+    if (editingBillId) {
+      const idx = state.bills.findIndex(b => b.id === editingBillId);
+      if (idx !== -1) state.bills[idx] = Object.assign({}, state.bills[idx], { name, amount: amt, dueDate });
+      editingBillId = null;
+    } else {
+      state.bills.unshift({ id: uid(), name, amount: amt, dueDate, paid: false, createdAt: Date.now() });
+    }
+    persistBills();
+    closeModal();
+    render();
+  }
+
+  function markBillPaid(id) {
+    const bill = state.bills.find(b => b.id === id);
+    if (!bill) return;
+    bill.paid = true;
+    persistBills();
+    state.expenses.unshift({ id: uid(), amount: bill.amount, category: 'Bil', merchant: bill.name, note: 'Bayaran bil', date: todayStr(), createdAt: Date.now(), billId: bill.id });
+    persistExpenses();
+    render();
+  }
+
+  function deleteBill(id) {
+    state.bills = state.bills.filter(b => b.id !== id);
+    persistBills();
+    render();
+  }
+
+  function deleteExpense(id) {
+    state.expenses = state.expenses.filter(x => x.id !== id);
+    persistExpenses();
+    render();
+  }
+
+  // ---------- COMMITMENT MODAL ----------
+  function openCommitmentForm() {
+    let html = '<div class="modal-overlay" onclick="closeModal(event)"><div class="modal" onclick="event.stopPropagation()">';
+    html += '<div class="modal-header"><span class="modal-title">Tambah komitmen</span><button class="close-btn" onclick="closeModal()">' + icon('x', 18) + '</button></div>';
+    html += '<div class="error-banner" style="background:var(--panel);color:var(--muted);">Komitmen (cth: sewa, ansuran kereta, langganan) akan terus ditolak dari Baki sebaik sahaja disimpan.</div>';
+    html += '<div class="form-body">';
+    html += '<label class="field-label">Nama komitmen</label><input class="field-input" id="cf-name" type="text" placeholder="Cth: Sewa rumah, Ansuran kereta">';
+    html += '<label class="field-label">Jumlah (RM) sebulan</label><input class="field-input" id="cf-amount" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00">';
+    html += '<div class="form-actions"><button type="button" class="cancel-btn" onclick="closeModal()">Batal</button><button type="button" class="save-btn" onclick="saveCommitmentForm()">' + icon('check', 16) + 'Simpan komitmen</button></div>';
+    html += '</div></div></div>';
+    document.getElementById('modalRoot').innerHTML = html;
+    setTimeout(() => { const n = document.getElementById('cf-name'); if (n) n.focus(); }, 0);
+  }
+
+  function saveCommitmentForm() {
+    const name = document.getElementById('cf-name').value.trim();
+    const amt = parseFloat(document.getElementById('cf-amount').value);
+    if (!name || !amt || amt <= 0) { alert('Sila lengkapkan nama dan jumlah komitmen.'); return; }
+    state.commitments.unshift({ id: uid(), name, amount: amt, createdAt: Date.now() });
+    persistCommitments();
+    closeModal();
+    render();
+  }
+
+  function deleteCommitment(id) {
+    state.commitments = state.commitments.filter(c => c.id !== id);
+    persistCommitments();
+    render();
+  }
+
+  // ---------- BALANCE MODAL ----------
+  function openBalanceEdit() {
+    let html = '<div class="modal-overlay" onclick="closeModal(event)"><div class="modal" onclick="event.stopPropagation()">';
+    html += '<div class="modal-header"><span class="modal-title">Baki permulaan</span><button class="close-btn" onclick="closeModal()">' + icon('x', 18) + '</button></div>';
+    html += '<div class="form-body">';
+    html += '<label class="field-label">Jumlah (RM)</label><input class="field-input" id="bal-amount" type="number" step="0.01" inputmode="decimal" placeholder="0.00" value="' + state.startingBalance + '">';
+    html += '<div class="form-actions"><button type="button" class="cancel-btn" onclick="closeModal()">Batal</button><button type="button" class="save-btn" onclick="saveBalanceForm()">' + icon('check', 16) + 'Simpan</button></div>';
+    html += '</div></div></div>';
+    document.getElementById('modalRoot').innerHTML = html;
+    setTimeout(() => { const n = document.getElementById('bal-amount'); if (n) n.focus(); }, 0);
+  }
+
+  function saveBalanceForm() {
+    const val = parseFloat(document.getElementById('bal-amount').value) || 0;
+    state.startingBalance = val;
+    persistSettings();
+    closeModal();
+    render();
+  }
+
+  function closeModal(e) {
+    if (e) e.stopPropagation();
+    editingExpenseId = null;
+    editingBillId = null;
+    document.getElementById('modalRoot').innerHTML = '';
+  }
+
+  // ---------- init ----------
+  loadData();
+</script>
+
+</body>
+</html>
